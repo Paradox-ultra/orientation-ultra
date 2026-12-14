@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Rotate 180°</string>
+    <string name="notification_channel_name">Orientation control</string>
+    <string name="notification_channel_description">Shows the current orientation while a lock or per-app rules are active, with quick actions.</string>
+</resources>

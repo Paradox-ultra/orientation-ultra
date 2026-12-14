@@ -1,0 +1,69 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Unit tests
+        run: gradle --no-daemon --stacktrace testDebugUnitTest
+
+      - name: Lint
+        run: gradle --no-daemon lintDebug
+
+      - name: Build debug + release APKs
+        run: gradle --no-daemon assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/OrientationUltra-v${VERSION}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/OrientationUltra-v${VERSION}-debug.apk"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrientationUltra-apks
+          path: out/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            app/build/reports
+            app/build/test-results
+          if-no-files-found: ignore
+
+      - name: Publish GitHub release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}-build${{ github.run_number }}
+          name: Orientation Ultra ${{ env.VERSION }} (build ${{ github.run_number }})
+          body: |
+            Install **OrientationUltra-v${{ env.VERSION }}.apk** (minified release build).
+            The `-debug` APK is the same app with debugging symbols. Both are signed with the same
+            development key, so either can update the other.
+          files: out/*.apk

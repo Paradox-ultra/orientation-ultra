@@ -1,0 +1,14 @@
+# Permission matrix
+
+| Permission / access | Manifest | Type | Used for | Version notes | Play policy notes | If denied |
+|---|---|---|---|---|---|---|
+| Display over other apps | `android.permission.SYSTEM_ALERT_WINDOW` | Special app access (Settings toggle) | The invisible 1×1 overlay that carries the orientation request. Required for **any** control. | Android 10+ never grants it automatically; user flips a toggle. Android 15+: an app with this access can start a foreground service from the background only while its overlay is visible (we add the overlay first). | Allowed when core to the app's function; window is invisible and non-touchable. | All control disabled; home screen shows a setup card; tile opens the app. |
+| Usage Access | `android.permission.PACKAGE_USAGE_STATS` (`tools:ignore="ProtectedPermissions"`) | Special app access (Settings toggle) | Per-app rules: newest "activity resumed" event tells which app is in front. | `ACTIVITY_RESUMED` (API 29+) shares value 1 with `MOVE_TO_FOREGROUND` (API 26–28). | Must be core to a feature and disclosed; used only on-device. Prominent explanation dialog before opening Settings. | Rules are saved but do not run; banners explain why. Manual lock and tile still work. |
+| Notifications | `android.permission.POST_NOTIFICATIONS` | Runtime (Android 13+) | Status notification with Flip 180° / Lock-Unlock / Stop actions. | Only requested when the user first locks, flips or turns on rules. | Standard. | Everything works; the status notification is not shown. |
+| Foreground service | `android.permission.FOREGROUND_SERVICE` | Normal | Keeps the process alive while a lock / fixed default / rules are on. | — | — | — |
+| Foreground service, special use | `android.permission.FOREGROUND_SERVICE_SPECIAL_USE` + `foregroundServiceType="specialUse"` + `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` | Normal (Android 14+ requirement) | Same as above. No predefined FGS type fits orientation control. | Required when targeting 34+. | Play requires a declaration form describing the use case for `specialUse`. | Service can't start; lock still applies while the process lives. |
+| Boot completed | `android.permission.RECEIVE_BOOT_COMPLETED` | Normal | Restore lock / rules after reboot (or switch them off if the user disabled “Restore after restart”). | `specialUse` is not among the FGS types blocked from BOOT_COMPLETED on Android 15. | Standard. | Lock / rules come back next time the app is opened. |
+| Package visibility | `<queries>` MAIN/LAUNCHER intent | Manifest declaration | Listing launchable apps for rules. | Android 11+. `QUERY_ALL_PACKAGES` is **not** used. | Compliant. | — |
+
+**Not requested:** internet, contacts, SMS, call log, microphone, camera, location, storage,
+Accessibility, `WRITE_SETTINGS`, `QUERY_ALL_PACKAGES`, any privileged or signature permission.
